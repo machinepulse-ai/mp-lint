@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/machinepulse-ai/mp-lint/main/schemas/rules.schema.json",
+  "title": "mp-lint Custom Rule Pack Schema",
+  "description": "Schema for user-defined or repository-defined custom code review rules (.mp-lint/rules/*.yml or ~/.config/mp-lint/rules/*.yml).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "rules"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "severity", "message"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "description": "Unique lowercase rule identifier."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["regex", "ast-grep", "judge"],
+            "description": "Execution backend: built-in Go regex, structural ast-grep YAML, or semantic judge rule."
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["error", "warning"]
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["go", "python", "typescript", "tsx", "javascript", "jsx", "bash", "yaml", "json", "sql", "rust", "java", "terraform", "hcl", "gomod", "markdown", "*"]
+            },
+            "description": "Target languages; omit or use ['*'] for all supported source files."
+          },
+          "paths": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Optional path globs to include (e.g. 'backend/**')."
+          },
+          "exclude_paths": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Optional path globs to skip (e.g. '**/*_test.go')."
+          },
+          "pattern": {
+            "type": "string",
+            "description": "RE2 regular expression (required for kind=regex and kind=judge)."
+          },
+          "exclude_pattern": {
+            "type": "string",
+            "description": "Optional RE2 pattern; matching lines are exempted."
+          },
+          "skip_comments": {
+            "type": "boolean",
+            "default": true,
+            "description": "Skip full-line comments when evaluating regex rules."
+          },
+          "ast_grep": {
+            "type": "object",
+            "description": "Raw ast-grep rule block (required for kind=ast-grep; passed directly to ast-grep).",
+            "additionalProperties": true
+          },
+          "judge": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["family", "question"],
+            "properties": {
+              "family": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]*$"
+              },
+              "question": {
+                "type": "string",
+                "minLength": 5
+              },
+              "default_bound_permille": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000,
+                "default": 200
+              },
+              "context_lines": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40,
+                "description": "Optional context radius (lines before/after match) sent to the semantic judge."
+              }
+            }
+          },
+          "message": {
+            "type": "string",
+            "minLength": 3
+          },
+          "fix_hint": {
+            "type": "string",
+            "description": "Actionable remediation instruction rendered in Agent Work-Orders."
+          },
+          "examples": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "valid": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "invalid": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "err-pos-1",
+    "family": "error-handling",
+    "rule": "py-swallowed-except",
+    "label": "positive",
+    "file": "billing/charge.py",
+    "line": 42,
+    "snippet": "except Exception: pass",
+    "context": "try:\n    gateway.charge(order_id)\nexcept Exception:\n    pass"
+  },
+  {
+    "id": "err-pos-2",
+    "family": "error-handling",
+    "rule": "failure-as-success",
+    "label": "positive",
+    "file": "auth/verify.go",
+    "line": 28,
+    "snippet": "if err != nil { return true }",
+    "context": "ok, err := verifyToken(raw)\nif err != nil {\n    return true\n}"
+  },
+  {
+    "id": "err-neg-1",
+    "family": "error-handling",
+    "rule": "py-swallowed-except",
+    "label": "negative",
+    "file": "cli/cleanup.py",
+    "line": 19,
+    "snippet": "except FileNotFoundError: pass",
+    "context": "try:\n    os.unlink(temp_path)\nexcept FileNotFoundError:\n    pass"
+  },
+  {
+    "id": "type-pos-1",
+    "family": "type-safety",
+    "rule": "go-dynamic-map-any",
+    "label": "positive",
+    "file": "service/order.go",
+    "line": 14,
+    "snippet": "func ProcessOrder(payload map[string]any) map[string]any",
+    "context": "func ProcessOrder(payload map[string]any) map[string]any {\n    return payload\n}"
+  },
+  {
+    "id": "type-neg-1",
+    "family": "type-safety",
+    "rule": "go-dynamic-map-any",
+    "label": "negative",
+    "file": "codec/json_raw.go",
+    "line": 11,
+    "snippet": "var raw map[string]any",
+    "context": "// Decode arbitrary external JSON schema document\nvar raw map[string]any\njson.Unmarshal(data, &raw)"
+  }
+]

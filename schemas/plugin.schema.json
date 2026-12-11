@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/machinepulse-ai/mp-lint/main/schemas/plugin.schema.json",
+  "title": "mp-lint External Checker Plugin Response Schema (mp-lint-plugin/1)",
+  "description": "JSON response written to stdout by an external checker plugin invoked via --plugin or trusted personal/CI configuration.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "plugin", "findings"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "plugin": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable name of the plugin emitting findings."
+    },
+    "declared_rules": {
+      "type": "array",
+      "description": "Rule IDs owned by this plugin so inline lint-exception comments targeting them are recognized automatically.",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+      }
+    },
+    "self_filtered": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, mp-lint preserves all returned findings without applying line-level git diff filtering (useful for baseline-aware gates)."
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule", "severity", "file", "line", "message"],
+        "properties": {
+          "rule": { "type": "string", "minLength": 1 },
+          "family": { "type": "string" },
+          "severity": { "type": "string", "enum": ["error", "warning"] },
+          "file": { "type": "string", "minLength": 1 },
+          "line": { "type": "integer", "minimum": 1 },
+          "column": { "type": "integer", "minimum": 0 },
+          "language": { "type": "string" },
+          "message": { "type": "string", "minLength": 1 },
+          "fix_hint": { "type": "string" },
+          "snippet": { "type": "string" }
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

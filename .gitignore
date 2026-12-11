@@ -1,0 +1,6 @@
+bin/
+dist/
+coverage.out
+*.tar.gz
+*.zip
+.mp-lint-report.*

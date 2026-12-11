@@ -1,0 +1,22 @@
+id: py-raise-without-cause
+language: python
+severity: error
+message: "Preserve exception chains inside except blocks using `raise NewError(...) from err` (PEP 3134 / B904) so original tracebacks are not lost."
+rule:
+  all:
+    - kind: raise_statement
+    - inside:
+        kind: except_clause
+        stopBy:
+          any:
+            - kind: function_definition
+            - kind: lambda
+            - kind: class_definition
+    - any:
+        - has:
+            kind: call
+        - has:
+            kind: identifier
+            regex: '^[A-Z]'
+    - not:
+        regex: '\bfrom\b'

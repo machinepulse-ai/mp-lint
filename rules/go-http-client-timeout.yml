@@ -1,0 +1,15 @@
+id: go-http-client-timeout
+language: go
+severity: warning
+message: "Unbounded HTTP client: &http.Client{} without an explicit Timeout can hang indefinitely; configure Timeout or pass a context deadline."
+rule:
+  kind: composite_literal
+  all:
+    - has:
+        field: type
+        pattern: http.Client
+    - not:
+        has:
+          kind: keyed_element
+          stopBy: end
+          regex: 'Timeout\s*:'

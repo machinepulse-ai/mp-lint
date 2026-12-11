@@ -1,0 +1,85 @@
+{
+  "$schema": "../schemas/policy.schema.json",
+  "schema_version": 1,
+  "calibrated_for_model": "karpo-decision-31b",
+  "noise_below_permille": {
+    "default": 150,
+    "error-handling": 150,
+    "dynamic-modeling": 300,
+    "hollow-implementation": 200,
+    "ai-test-slop": 150,
+    "hardcoded-limits": 200
+  },
+  "gate_overrides": {
+    "sql-foreign-key": "off",
+    "sql-business-check": "off"
+  },
+  "max_questions_per_request": 500,
+  "max_cost_usd_per_run": 0.25,
+  "rule_params": {
+    "large_function_max_lines": 150,
+    "context_lines": 3,
+    "test_strings_contains_max": 4,
+    "go_package_max_files": 0,
+    "literal_repeat_threshold": 3
+  },
+  "judge_families": {
+    "error-handling": {
+      "version": "v1",
+      "description": "Distinguish real swallowed errors or silent fallbacks from intentional, well-documented boundary handling.",
+      "question": "Does this candidate swallow an error, mask a failure as success, or drop the error cause without explicit justification?",
+      "rules": [
+        "failure-as-success",
+        "go-errorf-without-wrap",
+        "go-return-nil-on-error",
+        "py-swallowed-except",
+        "py-raise-without-cause",
+        "ts-empty-catch",
+        "ts-catch-logs-and-defaults"
+      ],
+      "escalate": "error"
+    },
+    "dynamic-modeling": {
+      "version": "v1",
+      "description": "Distinguish genuine untyped catch-all modeling from legitimate open-ended JSON/proxy passthroughs.",
+      "question": "Does this candidate bypass strong domain typing with an overly broad dynamic map/any type where a concrete struct or interface is expected?",
+      "rules": [
+        "go-dynamic-map-any",
+        "ts-explicit-any"
+      ],
+      "escalate": "warning"
+    },
+    "hollow-implementation": {
+      "version": "v1",
+      "description": "Distinguish placeholder AI stubs from legitimate abstract base methods or intentional no-op interfaces.",
+      "question": "Is this production function an unfinished stub or placeholder rather than an intentional abstract/interface no-op?",
+      "rules": [
+        "hollow-stub-body"
+      ],
+      "escalate": "error"
+    },
+    "ai-test-slop": {
+      "version": "v1",
+      "description": "Distinguish vacuous/tautological AI-generated tests from valid smoke tests or legitimate test helpers.",
+      "question": "Does this test function lack meaningful behavioral assertions, use tautological checks, or sleep unnecessarily?",
+      "rules": [
+        "test-empty-body",
+        "test-tautological-assertion",
+        "test-sleepy-wait",
+        "test-conditional-logic"
+      ],
+      "escalate": "warning"
+    },
+    "hardcoded-limits": {
+      "version": "v1",
+      "description": "Distinguish arbitrary hardcoded sleeps/timeouts from bounded test fixtures or protocol constants.",
+      "question": "Does this code introduce an unjustified hardcoded sleep, timeout, or inline SQL literal in production logic?",
+      "rules": [
+        "go-hardcoded-sleep",
+        "go-http-client-timeout",
+        "go-sql-inline-literal"
+      ],
+      "escalate": "warning"
+    }
+  }
+}

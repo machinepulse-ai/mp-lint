@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/machinepulse-ai/mp-lint/main/schemas/boundaries.schema.json",
+  "title": "mp-lint Architecture Layer Boundaries Schema",
+  "description": "Schema for declarative cross-layer import rules (.mp-lint-boundaries.yml or .mp-lint/boundaries.yml).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "rules"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "language", "from", "message"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "language": {
+            "type": "string",
+            "enum": ["go", "python", "typescript", "javascript"]
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["error", "warning"],
+            "default": "error"
+          },
+          "from": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" },
+            "description": "Path glob patterns of source files to check."
+          },
+          "exclude_from": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Path glob patterns excluded from this rule."
+          },
+          "forbid_imports": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Forbidden import path globs or substrings."
+          },
+          "allow_imports": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Explicit import allowlist overriding forbid_imports."
+          },
+          "message": {
+            "type": "string",
+            "minLength": 3
+          }
+        }
+      }
+    }
+  }
+}

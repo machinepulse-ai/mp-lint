@@ -1,0 +1,14 @@
+id: py-swallowed-except
+language: python
+severity: error
+message: "Swallowed exception: bare `except:` or broad `except Exception:` with pass / return None / continue hides failures without logging or propagating context."
+rule:
+  kind: except_clause
+  all:
+    - regex: '^except(?:\s+(?:Exception|BaseException)\b[^:\n]*)?\s*:'
+    - has:
+        kind: block
+        any:
+          - regex: '^\s*pass\s*$'
+          - regex: '^\s*return(?:\s+None)?\s*$'
+          - regex: '^\s*continue\s*$'

@@ -1,0 +1,9 @@
+id: go-hardcoded-sleep
+language: go
+severity: warning
+message: "Hardcoded time.Sleep in production code causes flaky timing; prefer context-aware timers, channels, or explicit backoff parameters."
+rule:
+  kind: call_expression
+  has:
+    field: function
+    pattern: time.Sleep

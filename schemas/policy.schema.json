@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/machinepulse-ai/mp-lint/main/schemas/policy.schema.json",
+  "title": "mp-lint Dynamic Policy Schema",
+  "description": "Schema for local or remote HTTP/HTTPS API threshold, gate, budget, and semantic judge rule policies.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "noise_below_permille"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional JSON Schema reference for editor validation."
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Policy schema version (currently 1)."
+    },
+    "calibrated_for_model": {
+      "type": ["string", "null"],
+      "description": "Model identifier for which noise_below_permille bounds were calibrated. Triggers a non-fatal warning when running with a different model."
+    },
+    "model": {
+      "type": ["string", "null"],
+      "description": "Optional alias for calibrated_for_model emitted by remote judge threshold gateways."
+    },
+    "judge_version": {
+      "type": ["string", "null"],
+      "description": "Optional opaque version fingerprint emitted by a remote judge gateway to isolate probability caches across prompt/model revisions."
+    },
+    "noise_below_permille": {
+      "type": "object",
+      "description": "Per-rule-family probability thresholds in permille [0, 1000]. Judge candidates with P(violation) < bound/1000 are classified as non-blocking noise.",
+      "required": ["default"],
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000
+      }
+    },
+    "gate_overrides": {
+      "type": "object",
+      "description": "Override enforcement level per rule or rule family. In CI, repository-level policy files may only tighten (never downgrade to warning/off).",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "enum": ["error", "warning", "off"]
+      }
+    },
+    "known_external_rules": {
+      "type": "array",
+      "description": "Trusted external checker rule IDs recognized in inline lint-exception comments so unknown-lint-directive does not falsely reject valid external exemptions. Ignored from untrusted repository policy files under CI.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+      }
+    },
+    "max_questions_per_request": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000,
+      "default": 500,
+      "description": "Maximum number of semantic judge questions sent in a single scan run."
+    },
+    "max_cost_usd_per_run": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "description": "Maximum estimated USD spend per scan run (0 means unlimited)."
+    },
+    "rule_params": {
+      "type": "object",
+      "description": "Configurable numeric parameters for deterministic built-in rules.",
+      "additionalProperties": false,
+      "properties": {
+        "large_function_max_lines": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 5000,
+          "default": 150
+        },
+        "context_lines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "default": 3
+        },
+        "test_strings_contains_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 4
+        },
+        "go_package_max_files": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500,
+          "default": 0,
+          "description": "Maximum non-test Go source files per package directory (0 disables the check)."
+        },
+        "literal_repeat_threshold": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 50,
+          "default": 3
+        }
+      }
+    },
+    "judge_families": {
+      "type": "object",
+      "description": "Semantic judge rule family definitions mapping AST/regex rule IDs to natural-language review instructions.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["question"],
+        "properties": {
+          "version": {
+            "type": "string",
+            "default": "v1"
+          },
+          "description": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 5
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "escalate": {
+            "type": "string",
+            "enum": ["error", "warning", ""]
+          },
+          "context_lines": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40,
+            "description": "Optional per-family context radius (lines before/after candidate) overriding rule_params.context_lines."
+          }
+        }
+      }
+    }
+  }
+}

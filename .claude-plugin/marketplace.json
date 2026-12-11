@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "mp-lint",
+  "description": "Fast AST and AI code-quality gate for coding agents",
+  "owner": { "name": "MachinePulse" },
+  "plugins": [
+    {
+      "name": "mp-lint",
+      "description": "Deterministic AST and AI code-quality skill for Claude Code",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}

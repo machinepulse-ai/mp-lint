@@ -1,0 +1,7 @@
+id: go-dynamic-map-any
+language: go
+severity: warning
+message: "Avoid overly broad dynamic map[string]any / map[string]interface{} modeling where a typed struct should be used."
+rule:
+  kind: map_type
+  regex: '^map\[string\](?:any|interface\{\})$'

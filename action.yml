@@ -1,0 +1,183 @@
+name: "mp-lint Code Quality Gate"
+description: "Ultra-fast AST + AI code quality gate using prebuilt mp-lint and ast-grep binaries with parallel rules-pack fetching"
+inputs:
+  base_ref:
+    description: "Git base ref for incremental diff scanning (defaults to HEAD^1 on PR merge commits or origin/<base_branch>)"
+    required: false
+    default: ""
+  format:
+    description: "Output format: text | json | sarif | agent-md"
+    required: false
+    default: "text"
+  strict:
+    description: "Fail on warnings as well as errors"
+    required: false
+    default: "false"
+  enable_judge:
+    description: "Enable optional BYO semantic judge filtering"
+    required: false
+    default: "false"
+  judge_provider:
+    description: "BYO judge provider: auto | decisions | openai-compat | http-judge"
+    required: false
+    default: "auto"
+  judge_base_url:
+    description: "Optional judge base URL"
+    required: false
+    default: ""
+  judge_model:
+    description: "Optional judge model ID"
+    required: false
+    default: ""
+  judge_mode:
+    description: "OpenAI-compat mode: auto | logprobs | json"
+    required: false
+    default: "auto"
+  judge_api_key:
+    description: "Optional BYO Judge API key"
+    required: false
+    default: ""
+  policy_url:
+    description: "Optional remote HTTP/HTTPS dynamic policy URL"
+    required: false
+    default: ""
+  policy_auth_token:
+    description: "Optional Bearer token for remote policy_url"
+    required: false
+    default: ""
+  rules_repo:
+    description: "Optional external/organization rule-pack repository (owner/repo)"
+    required: false
+    default: ""
+  rules_ref:
+    description: "Immutable 40-char commit SHA for rules_repo (required when rules_repo is set)"
+    required: false
+    default: ""
+  rules_paths:
+    description: "Comma- or newline-separated rule directories inside rules_repo"
+    required: false
+    default: ""
+  policy_path:
+    description: "Optional relative policy JSON/YAML path inside rules_repo"
+    required: false
+    default: ""
+  plugins:
+    description: "Comma- or newline-separated relative plugin script paths inside rules_repo"
+    required: false
+    default: ""
+  mp_lint_version:
+    description: "mp-lint release version tag (e.g. v0.2.3)"
+    required: false
+    default: "v0.2.3"
+  ast_grep_version:
+    description: "Pinned ast-grep release version"
+    required: false
+    default: "0.51.3"
+  require_ast_grep:
+    description: "Fail if ast-grep is unavailable or returns an execution error"
+    required: false
+    default: "true"
+  report_path:
+    description: "Optional path to write rendered mp-lint report file"
+    required: false
+    default: ""
+  mp_lint_app_id:
+    description: "Optional GitHub App ID for minting a short-lived read-only installation token"
+    required: false
+    default: ""
+  mp_lint_app_private_key:
+    description: "Optional GitHub App private key paired with mp_lint_app_id"
+    required: false
+    default: ""
+  mp_lint_app_owner:
+    description: "Optional GitHub org/owner for the installation token (defaults to rules_repo owner when omitted)"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Resolve GitHub App repository scope
+      id: app-scope
+      if: inputs.mp_lint_app_id != '' && inputs.mp_lint_app_private_key != ''
+      shell: bash
+      env:
+        INPUT_RULES_REPO: ${{ inputs.rules_repo }}
+        INPUT_APP_OWNER: ${{ inputs.mp_lint_app_owner }}
+      run: |
+        set -euo pipefail
+        if [[ -z "${INPUT_APP_OWNER}" && -z "${INPUT_RULES_REPO}" ]]; then
+          echo "owner=" >> "$GITHUB_OUTPUT"
+          echo "repositories=" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        APP_OWNER="${INPUT_APP_OWNER}"
+        RULES_OWNER=""
+        RULES_NAME=""
+        if [[ -n "${INPUT_RULES_REPO}" ]]; then
+          if [[ ! "${INPUT_RULES_REPO}" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::Invalid rules_repo '${INPUT_RULES_REPO}' (expected owner/repo)." >&2
+            exit 1
+          fi
+          RULES_OWNER="${INPUT_RULES_REPO%%/*}"
+          RULES_NAME="${INPUT_RULES_REPO#*/}"
+        fi
+        if [[ -z "${APP_OWNER}" && -n "${RULES_OWNER}" ]]; then
+          APP_OWNER="${RULES_OWNER}"
+        fi
+        if [[ -n "${RULES_OWNER}" && "${RULES_OWNER}" != "${APP_OWNER}" ]]; then
+          echo "::error::rules_repo owner '${RULES_OWNER}' does not match mp_lint_app_owner '${APP_OWNER}'." >&2
+          exit 1
+        fi
+        REPOS=""
+        if [[ -n "${RULES_NAME}" ]]; then
+          REPOS="${RULES_NAME}"
+        fi
+        if [[ "${APP_OWNER}" == "machinepulse-ai" && ",${REPOS}," != *",mp-lint,"* ]]; then
+          REPOS="${REPOS:+${REPOS},}mp-lint"
+        fi
+        if [[ -z "${APP_OWNER}" || -z "${REPOS}" ]]; then
+          echo "::error::GitHub App credentials require a resolved owner and at least one scoped repository (provide rules_repo under mp_lint_app_owner)." >&2
+          exit 1
+        fi
+        echo "owner=${APP_OWNER}" >> "$GITHUB_OUTPUT"
+        echo "repositories=${REPOS}" >> "$GITHUB_OUTPUT"
+
+    - name: Mint short-lived read-only GitHub App token
+      id: app-token
+      if: inputs.mp_lint_app_id != '' && inputs.mp_lint_app_private_key != '' && steps.app-scope.outputs.owner != '' && steps.app-scope.outputs.repositories != ''
+      uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.12.0
+      with:
+        app-id: ${{ inputs.mp_lint_app_id }}
+        private-key: ${{ inputs.mp_lint_app_private_key }}
+        owner: ${{ steps.app-scope.outputs.owner }}
+        repositories: ${{ steps.app-scope.outputs.repositories }}
+        permission-contents: read
+
+    - name: Fetch prebuilt tools & run mp-lint
+      shell: bash
+      env:
+        CI: "true"
+        INPUT_BASE_REF: ${{ inputs.base_ref }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_ENABLE_JUDGE: ${{ inputs.enable_judge }}
+        INPUT_REQUIRE_AST_GREP: ${{ inputs.require_ast_grep }}
+        INPUT_RULES_REPO: ${{ inputs.rules_repo }}
+        INPUT_RULES_REF: ${{ inputs.rules_ref }}
+        INPUT_RULES_PATHS: ${{ inputs.rules_paths }}
+        INPUT_POLICY_PATH: ${{ inputs.policy_path }}
+        INPUT_PLUGINS: ${{ inputs.plugins }}
+        INPUT_MP_LINT_VERSION: ${{ inputs.mp_lint_version }}
+        INPUT_AST_GREP_VERSION: ${{ inputs.ast_grep_version }}
+        INPUT_REPORT_PATH: ${{ inputs.report_path }}
+        MP_LINT_INSTALL_TOKEN: ${{ steps.app-token.outputs.token }}
+        MP_LINT_APP_OWNER: ${{ steps.app-scope.outputs.owner }}
+        MP_LINT_JUDGE_API_KEY: ${{ inputs.judge_api_key }}
+        MP_LINT_POLICY_AUTH_TOKEN: ${{ inputs.policy_auth_token }}
+        MP_LINT_JUDGE_PROVIDER: ${{ inputs.judge_provider }}
+        MP_LINT_JUDGE_BASE_URL: ${{ inputs.judge_base_url }}
+        MP_LINT_JUDGE_MODEL: ${{ inputs.judge_model }}
+        MP_LINT_JUDGE_MODE: ${{ inputs.judge_mode }}
+        MP_LINT_JUDGE_POLICY_URL: ${{ inputs.policy_url }}
+      run: bash "${{ github.action_path }}/scripts/ci/run-mp-lint.sh"

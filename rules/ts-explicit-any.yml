@@ -1,0 +1,15 @@
+id: ts-explicit-any
+language: TypeScript
+severity: warning
+message: "Avoid explicit `any`; use a concrete type, generic parameter, or `unknown` with type narrowing."
+rule:
+  kind: predefined_type
+  regex: '^any$'
+---
+id: tsx-explicit-any
+language: Tsx
+severity: warning
+message: "Avoid explicit `any`; use a concrete type, generic parameter, or `unknown` with type narrowing."
+rule:
+  kind: predefined_type
+  regex: '^any$'

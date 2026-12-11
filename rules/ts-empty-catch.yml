@@ -1,0 +1,25 @@
+id: ts-empty-catch
+language: TypeScript
+severity: error
+message: "Swallowed error: empty catch block hides runtime failures; rethrow or handle explicitly."
+rule:
+  kind: catch_clause
+  has:
+    kind: statement_block
+    not:
+      has:
+        kind: expression_statement
+    regex: '^\{\s*\}$'
+---
+id: tsx-empty-catch
+language: Tsx
+severity: error
+message: "Swallowed error: empty catch block hides runtime failures; rethrow or handle explicitly."
+rule:
+  kind: catch_clause
+  has:
+    kind: statement_block
+    not:
+      has:
+        kind: expression_statement
+    regex: '^\{\s*\}$'

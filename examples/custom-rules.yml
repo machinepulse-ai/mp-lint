@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../schemas/rules.schema.json
+schema_version: 1
+rules:
+  - id: team-no-debug-print
+    kind: regex
+    severity: warning
+    languages: [go, python, typescript]
+    exclude_paths: ["cmd/**", "**/*_test.go", "**/tests/**", "**/*.test.ts"]
+    pattern: '\b(fmt\.Print(?:ln|f)?|console\.log|print)\s*\('
+    message: "Use structured logging instead of raw stdout debug printing in library code."
+    fix_hint: "Replace with slog / structlog / pino structured log call."
+    examples:
+      valid:
+        - 'slog.Info("request served", "status", 200)'
+        - 'logger.info("job finished")'
+      invalid:
+        - 'fmt.Println("debug:", payload)'
+        - 'console.log(user)'
+
+  - id: go-no-context-todo
+    kind: ast-grep
+    severity: error
+    languages: [go]
+    ast_grep:
+      pattern: context.TODO()
+    message: "Do not ship context.TODO() in production paths."
+    fix_hint: "Propagate ctx from the caller or use context.Background() at the entrypoint."
+
+  - id: team-silent-retry-fallback
+    kind: judge
+    severity: error
+    languages: [go, python, typescript]
+    pattern: '(?i)(fallback|default_response|ignore_err)'
+    judge:
+      family: team-silent-fallback
+      question: "Does this code silently swallow a real runtime failure and return misleading success data?"
+      default_bound_permille: 200
+    message: "Potential silent fallback masking an upstream error."
+    fix_hint: "Propagate the failure or surface degraded status explicitly."
+    examples:
+      valid:
+        - 'return nil, fmt.Errorf("upstream failed: %w", err)'
+      invalid:
+        - 'return default_response // fallback on error'

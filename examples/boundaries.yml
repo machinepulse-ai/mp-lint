@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../schemas/boundaries.schema.json
+schema_version: 1
+rules:
+  - id: domain-no-http-transport
+    language: go
+    severity: error
+    from: ["internal/domain/**"]
+    exclude_from: ["**/*_test.go"]
+    forbid_imports: ["internal/api", "internal/handler", "net/http"]
+    message: "Domain layer must stay decoupled from HTTP transport handlers."
+
+  - id: core-no-ui-components
+    language: typescript
+    severity: error
+    from: ["src/core/**"]
+    exclude_from: ["**/*.test.ts"]
+    forbid_imports: ["src/components", "react"]
+    message: "Core business logic must not import UI framework components."

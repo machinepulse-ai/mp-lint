@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/machinepulse-ai/mp-lint/main/schemas/config.schema.json",
+  "title": "mp-lint User Configuration Schema",
+  "description": "Schema for personal user configuration (~/.config/mp-lint/config.json, config.yaml, or config.toml). Never commit secrets into repository files.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "default": 1
+    },
+    "profile": {
+      "type": "string",
+      "description": "Default named profile to activate when --profile is not specified."
+    },
+    "judge": {
+      "$ref": "#/$defs/judgeProfile"
+    },
+    "profiles": {
+      "type": "object",
+      "description": "Named BYO Judge and policy profiles (e.g. karpo, openrouter, openai, local-ollama).",
+      "additionalProperties": {
+        "$ref": "#/$defs/judgeProfile"
+      }
+    },
+    "rules_dirs": {
+      "type": "array",
+      "description": "Additional local directories containing custom rule packs conforming to rules.schema.json.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "plugins": {
+      "type": "array",
+      "description": "Trusted external checker plugin commands conforming to plugin.schema.json (never allowed in repository-committed config files).",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "ast_grep_bin": {
+      "type": "string",
+      "description": "Optional explicit path to the ast-grep / sg binary."
+    }
+  },
+  "$defs": {
+    "policySource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["file", "http"],
+          "description": "Policy source transport: local file or remote HTTP/HTTPS JSON/YAML API."
+        },
+        "path": {
+          "type": "string",
+          "description": "Local path when type is 'file'."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "HTTP/HTTPS endpoint returning a policy.schema.json payload when type is 'http'."
+        },
+        "auth_env": {
+          "type": "string",
+          "description": "Optional environment variable name holding a Bearer token for the remote policy API."
+        },
+        "auth_token": {
+          "type": "string",
+          "description": "Optional inline Bearer token for the remote policy API (only permitted in 0600 personal config, strictly forbidden in repository config)."
+        },
+        "ttl_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400,
+          "default": 300,
+          "description": "Local ETag/cache TTL in seconds for remote policy polling."
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120,
+          "default": 15
+        },
+        "max_response_bytes": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 10485760,
+          "default": 1048576
+        }
+      }
+    },
+    "judgeProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": ["auto", "decisions", "openai-compat", "http-judge"],
+          "default": "auto"
+        },
+        "base_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["auto", "logprobs", "json"],
+          "default": "auto"
+        },
+        "api_key_env": {
+          "type": "string",
+          "description": "Environment variable name containing the API key (preferred over plaintext)."
+        },
+        "api_key": {
+          "type": "string",
+          "description": "Optional inline key (only permitted in 0600 personal config, strictly forbidden in repository config)."
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "policy_url": {
+          "type": "string",
+          "description": "Shorthand remote HTTP/HTTPS URL or file:// URI for dynamic policy."
+        },
+        "policy_file": {
+          "type": "string",
+          "description": "Shorthand local file path for dynamic policy."
+        },
+        "policy_source": {
+          "$ref": "#/$defs/policySource"
+        },
+        "max_questions_per_request": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "max_cost_usd_per_run": {
+          "type": "number",
+          "minimum": 0
+        },
+        "input_cost_per_1m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "output_cost_per_1m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 300,
+          "default": 60
+        }
+      }
+    }
+  }
+}
