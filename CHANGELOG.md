@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6
+
+- Update `IsGenerated` in `internal/analyzer/directives.go` to scan leading comment and blank lines (including `/* ... */` multi-line license headers, `//`, `#`, `--`, CRLF, and UTF-8 BOM) up to 60 lines before the first non-comment code token, preventing false positives on generated files (such as `.pb.go`) with Apache/MIT/BSD license headers while preserving strict anti-spoofing guarantees (#3).
+
 ## 0.2.5
 
 - Fix `DetectPushBaseRef` in the `pre-push` gate so already-pushed PR branches that merge the default branch (e.g. `git merge origin/main`) diff against the default branch (`merge-base(<default-branch>, HEAD)..HEAD`) instead of `origin/<pr-branch>`, eliminating false-positive blocking findings on untouched legacy files brought in from the default branch while still blocking violations introduced in conflict resolutions, preserving stacked PR parent tracking, and honoring `refs/remotes/origin/HEAD` (#2).
